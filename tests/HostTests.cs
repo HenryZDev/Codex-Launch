@@ -133,12 +133,13 @@ static class HostTests {
     if(Native.GetForegroundWindow()==new WindowInteropHelper(other).Handle) {
      if(overlay.Topmost)throw new Exception("Overlay stayed above an unrelated foreground app.");
      Console.WriteLine("PASS Overlay yields its cover when switching to another app");
-    } else Console.WriteLine("SKIP Foreground yield check: Windows rejected unrelated fixture activation");
-    overlay.Activate();Pump(.15);source.Activate();Pump(.2);
-    if(Native.GetForegroundWindow()==host||Native.GetForegroundWindow()==handle) {
-     if(!overlay.Topmost||IsIconic(handle))throw new Exception("Startup coverage minimized the source app or was lost during activation.");
-     Console.WriteLine("PASS Returning to the animation covers app activation without minimizing the app");
-    } else Console.WriteLine("SKIP Foreground return check: Windows rejected fixture activation");
+     source.Activate();Pump(.2);
+     if(Native.GetForegroundWindow()==handle) {
+      if(!overlay.Topmost||(GetWindowLongPtr(host,-20).ToInt64()&0x8)==0||IsIconic(handle))
+       throw new Exception("The splash failed to regain native topmost coverage when the loading app took foreground.");
+      Console.WriteLine("PASS Loading app activation restores native coverage without refocusing the splash");
+     } else Console.WriteLine("SKIP Foreground return check: Windows rejected loading fixture activation");
+    } else Console.WriteLine("SKIP Two foreground checks: Windows rejected unrelated fixture activation");
    }
    SendMessage(handle,0x112,new IntPtr(0xF020),IntPtr.Zero);Pump(.3);
    if(!IsIconic(host)||!IsIconic(handle))throw new Exception("Minimizing the loading app left the overlay covering the desktop.");
@@ -174,10 +175,15 @@ static class HostTests {
    overlay.Closing+=delegate {finalOverlay=Native.ClientBounds(new WindowInteropHelper(overlay).Handle);};
    overlay.Show();IntPtr host=new WindowInteropHelper(overlay).Handle;PixelRect opening=Native.ClientBounds(host);
    if(opening.Width>=target.Width||opening.Height>=target.Height)throw new Exception("Opening splash did not remain compact relative to the app.");
-   Pump(.5);PixelRect middle=Native.ClientBounds(host);
-   if(middle.Width<=opening.Width||middle.Width>=target.Width||middle.Height<=opening.Height||middle.Height>=target.Height)throw new Exception("Splash jumped to final bounds instead of expanding smoothly.");
-   if(!Native.ClientBounds(sourceHandle).NearlyEquals(target))throw new Exception("Expansion moved or resized the app.");
-   Pump(1.3);
+   bool sawIntermediate=false,sourceMoved=false;
+   overlay.SizeChanged+=delegate {
+    PixelRect frame=Native.ClientBounds(host);
+    sawIntermediate|=frame.Width>opening.Width&&frame.Width<target.Width&&frame.Height>opening.Height&&frame.Height<target.Height;
+    sourceMoved|=!Native.ClientBounds(sourceHandle).NearlyEquals(target);
+   };
+   Pump(2.1);
+   if(!sawIntermediate)throw new Exception("Splash jumped to final bounds instead of expanding smoothly.");
+   if(sourceMoved)throw new Exception("Expansion moved or resized the app.");
    if(overlay.IsVisible||!finalOverlay.NearlyEquals(target))throw new Exception("Compact expansion did not hand off at exactly matching bounds.");
    if(!Native.ClientBounds(sourceHandle).NearlyEquals(target))throw new Exception("Handoff changed the app's placement.");
    Console.WriteLine("PASS Compact opening expands through intermediate bounds and crossfades without moving the app");

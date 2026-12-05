@@ -13,7 +13,7 @@ the workspace. If the app is already open, the launcher activates it immediately
 - Handles variable startup times; press **Esc** or **Skip animation** at any time.
 - Matches the app's current window position without moving or resizing the app.
 - Keeps artwork and text steady during expansion.
-- Supports minimize/restore and yields when you switch to another app.
+- Supports minimize/restore and yields when you switch to another app. The splash returns above Codex when Codex takes the foreground during startup.
 - Respects Windows reduced-motion settings.
 - Native C# / WPF; no browser runtime, installer or NuGet dependencies.
 

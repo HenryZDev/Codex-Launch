@@ -16,8 +16,8 @@ using System.Windows.Threading;
 [assembly:AssemblyTitle("Codex Launch")]
 [assembly:AssemblyProduct("Codex Launch")]
 [assembly:AssemblyDescription("A quiet, independent startup animation for the installed Codex app")]
-[assembly:AssemblyVersion("1.4.2.0")]
-[assembly:AssemblyFileVersion("1.4.2.0")]
+[assembly:AssemblyVersion("1.4.3.0")]
+[assembly:AssemblyFileVersion("1.4.3.0")]
 
 namespace CodexLaunch {
  internal sealed class Log {

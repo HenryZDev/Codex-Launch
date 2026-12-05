@@ -71,7 +71,9 @@ namespace CodexLaunch {
   public static bool KeepCover(IntPtr foreground,IntPtr host,IntPtr fader,IntPtr target,bool matchesApp,bool allowed) {
    if(foreground==IntPtr.Zero)return allowed;
    if(foreground==host||(fader!=IntPtr.Zero&&foreground==fader))return true;
-   return allowed&&(matchesApp||(target!=IntPtr.Zero&&foreground==target));
+   // The shell or another window can briefly take foreground during launch.
+   // Reevaluate coverage when the verified app itself becomes foreground.
+   return matchesApp||(target!=IntPtr.Zero&&foreground==target);
   }
   public static WindowSample Choose(WindowSample current,WindowSample candidate,IntPtr preferred,IntPtr foreground) {
    if(candidate==null)return current;if(current==null)return candidate;
