@@ -34,7 +34,12 @@ namespace CodexLaunch {
   public double MaxWaitSeconds=120;
   public double StableWindowSeconds=.75;
   public double TransitionSeconds=1.05;
-  public double MinimumAnimationSeconds=2.5;
+  #if CLASSIC
+  public const double DefaultIntroSeconds=2.5;
+  #else
+  public const double DefaultIntroSeconds=3.65;
+  #endif
+  public double MinimumAnimationSeconds=DefaultIntroSeconds;
   public double ExpansionSeconds=.28;
   public bool ReducedMotion=false;
   public int WindowWidth=960,WindowHeight=600;

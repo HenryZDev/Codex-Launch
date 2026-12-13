@@ -8,7 +8,11 @@ static class CoreTests {
  static void Check(bool condition,string message) { if(!condition)throw new Exception(message); }
  static void Test(string name,Action body) { try { body();passed++;Console.WriteLine("PASS "+name); } catch(Exception e) { failed++;Console.WriteLine("FAIL "+name+": "+e.Message); } }
  static void Invalid(Action<LauncherSettings> change) { var s=new LauncherSettings();change(s);bool rejected=false;try{s.Validate();}catch(ArgumentException){rejected=true;}Check(rejected,"invalid setting accepted"); }
- public static int Main() {
+ public static int Main(string[] args) {
+  Test("Settings template and compiled introduction agree",()=>{
+   double seconds=double.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture);
+   Check(seconds==new LauncherSettings().MinimumAnimationSeconds,"default timing mismatch");
+  });
   Test("Only the exact installed package is selected",()=>{Check(PackageIdentity.Matches("OpenAI.Codex_2p2nqsd0c76g0","OpenAI.Codex_2p2nqsd0c76g0"),"Codex rejected");Check(!PackageIdentity.Matches("OpenAI.ChatGPT_2p2nqsd0c76g0","OpenAI.Codex_2p2nqsd0c76g0"),"other package accepted");Check(!PackageIdentity.Matches(null,"OpenAI.Codex_2p2nqsd0c76g0"),"missing identity accepted");});
   Test("A newly foregrounded app keeps coverage before the window probe catches up",()=>{var app=new IntPtr(7);var host=new IntPtr(8);Check(WindowPolicy.KeepCover(app,host,IntPtr.Zero,IntPtr.Zero,true,true),"coverage dropped during the detection gap");Check(!WindowPolicy.KeepCover(new IntPtr(99),host,IntPtr.Zero,app,false,true),"unrelated foreground app remained covered");Check(WindowPolicy.KeepCover(host,host,IntPtr.Zero,app,false,false),"returning to overlay did not regain coverage");Check(WindowPolicy.KeepCover(IntPtr.Zero,host,IntPtr.Zero,app,false,true),"transient null foreground dropped coverage");});
   Test("The splash regains coverage when Codex takes foreground after another window",()=>{
@@ -33,7 +37,13 @@ static class CoreTests {
   Test("Skip immediately releases a never-ready window",()=>{var s=new StartupSession(new LauncherSettings());s.Advance(.3,Window(responsive:false));s.Skip();Check(s.Phase==StartupPhase.Finished&&s.CloseReason=="skipped","skip waited for readiness");});
   Test("Movement after reveal begins restarts stability",()=>{var s=new StartupSession(Settings());s.Advance(0,Window());s.Advance(1,Window());s.Advance(1.41,Window());s.Advance(2.47,Window(x:700));Check(s.Phase==StartupPhase.Waiting,"moving target was handed off");s.Advance(3.22,Window(x:700));Check(s.Phase==StartupPhase.Aligning,"settled target never accepted");});
   Test("Cumulative pixel drift restarts alignment and reveal against fixed bounds",()=>{foreach(bool reveal in new[]{false,true}){var s=new StartupSession(Settings());s.Advance(0,Window());s.Advance(.75,Window());double start=.75;if(reveal){s.Advance(1.16,Window());start=1.16;}s.Advance(start+.05,Window(x:11));s.Advance(start+.1,Window(x:12));s.Advance(start+.15,Window(x:13));Check(s.Phase==StartupPhase.Waiting&&s.Target==null,"small per-frame changes accumulated without restarting "+(reveal?"reveal":"alignment"));}});
-  Test("Fast launches show the complete greeting before handoff",()=>{var s=new StartupSession(new LauncherSettings());s.Advance(0,Window());s.Advance(.75,Window());Check(s.Phase==StartupPhase.Waiting,"intro cut short");s.Advance(2.49,Window());Check(s.Phase==StartupPhase.Waiting,"greeting cut short");s.Advance(2.5,Window());Check(s.Phase==StartupPhase.Aligning,"ready app waited beyond the intro");});
+  Test("Fast launches show the complete greeting before handoff",()=>{
+   var s=new StartupSession(new LauncherSettings());
+   double intro=LauncherSettings.DefaultIntroSeconds;
+   s.Advance(0,Window());s.Advance(.75,Window());Check(s.Phase==StartupPhase.Waiting,"intro cut short");
+   s.Advance(intro-.01,Window());Check(s.Phase==StartupPhase.Waiting,"greeting cut short");
+   s.Advance(intro,Window());Check(s.Phase==StartupPhase.Aligning,"ready app waited beyond the intro");
+  });
   Test("Skip still bypasses the minimum introduction",()=>{var s=new StartupSession(new LauncherSettings());s.Advance(.1,Window());s.Skip();Check(s.Phase==StartupPhase.Finished,"skip waited for introduction");});
   Test("Resuming a minimized reveal waits for a fresh stable window",()=>{var s=new StartupSession(Settings());s.Advance(0,Window());s.Advance(1,Window());s.Advance(1.41,Window());s.Advance(1.8,Window());Check(s.Phase==StartupPhase.Revealing&&s.Progress>0,"fixture never entered reveal");s.RestartStability();s.Advance(1.81,Window());s.Advance(2.2,Window());Check(s.Phase==StartupPhase.Waiting&&s.Target==null&&s.Progress==0,"resumed stale handoff without a stable interval");s.Advance(2.57,Window());Check(s.Phase==StartupPhase.Aligning,"resumed window never realigned");s.Skip();s.RestartStability();Check(s.Phase==StartupPhase.Finished,"completed session restarted");});
   Test("A selected smaller window stays selected after foreground changes",()=>{var small=Window(1);var large=Window(2);large.Bounds=new PixelRect(10,20,2000,1200);Check(WindowPolicy.Choose(small,large,new IntPtr(1),IntPtr.Zero).Handle==new IntPtr(1),"selected session switched to larger background window");Check(WindowPolicy.Choose(large,small,IntPtr.Zero,new IntPtr(1)).Handle==new IntPtr(1),"foreground session was not selected initially");});

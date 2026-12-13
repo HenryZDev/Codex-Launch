@@ -4,7 +4,7 @@
   "StableWindowSeconds": 0.75,
   "TransitionSeconds": 1.05,
   "ExpansionSeconds": 0.28,
-  "MinimumAnimationSeconds": 2.5,
+  "MinimumAnimationSeconds": 3.65,
   "ReducedMotion": false,
   "WindowWidth": 960,
   "WindowHeight": 600

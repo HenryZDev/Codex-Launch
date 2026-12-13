@@ -1,8 +1,9 @@
 # Local icon assets
 
-The build reads the icon from your installed Codex desktop app and generates
-`chatgpt.ico` and `launcher.ico` here. These files are ignored by Git and are
-not distributed as repository assets.
+When available, the build reads the icon from your installed Codex desktop app
+and generates `chatgpt.ico` and `launcher.ico` here. The executable embeds
+the icon for use by shortcuts. Git ignores both files. If Codex or its icon
+is missing, the launcher builds with the default executable icon.
 
 To use an icon you supply yourself, run:
 

@@ -1,19 +1,28 @@
-$ErrorActionPreference='Stop'
-$projectRoot=Split-Path -Parent $PSScriptRoot
-$framework=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
-$package=Join-Path $projectRoot 'dist\Codex-Launch'
-New-Item -ItemType Directory -Path $package -Force | Out-Null
-& (Join-Path $PSScriptRoot 'make-icon.ps1')
-$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll',(Join-Path $framework 'WPF\PresentationCore.dll'),(Join-Path $framework 'WPF\PresentationFramework.dll'),(Join-Path $framework 'WPF\WindowsBase.dll'))
-$compilerArgs=@('/nologo','/target:winexe','/platform:x64','/optimize+','/warnaserror+',('/win32manifest:'+(Join-Path $projectRoot 'src\app.manifest')),('/win32icon:'+(Join-Path $projectRoot 'assets\launcher.ico')),('/out:'+(Join-Path $package 'Codex Launch.exe')))
-$compilerArgs+= $references | ForEach-Object { '/r:'+$_ }
-$compilerArgs+=@('Core.cs','Native.cs','AnimationView.cs','WindowFader.cs','Program.cs') | ForEach-Object {Join-Path $projectRoot ('src\'+$_)}
-& (Join-Path $framework 'csc.exe') @compilerArgs
-if($LASTEXITCODE -ne 0){throw 'Launcher compilation failed.'}
-if(!(Test-Path -LiteralPath (Join-Path $package 'settings.json'))){Copy-Item -LiteralPath (Join-Path $projectRoot 'settings.json') -Destination (Join-Path $package 'settings.json')}
-Copy-Item -LiteralPath (Join-Path $projectRoot 'src\app.config') -Destination (Join-Path $package 'Codex Launch.exe.config') -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'README.md') -Destination (Join-Path $package 'README.md') -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\launcher.ico') -Destination (Join-Path $package 'launcher.ico') -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\chatgpt.ico') -Destination (Join-Path $package 'chatgpt.ico') -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'scripts\Preview Animation.cmd') -Destination (Join-Path $package 'Preview Animation.cmd') -Force
-Write-Output ('Built: '+(Join-Path $package 'Codex Launch.exe'))
+param([switch]$Classic, [switch]$Astra)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
+$scene = Get-LaunchScene -Classic:$Classic -Astra:$Astra
+$package = Join-Path $projectRoot "dist\$($scene.Package)"
+$exe = Join-Path $package $scene.Executable
+$options = @('/win32manifest:' + (Join-Path $projectRoot 'src\app.manifest'))
+
+# The installed icon is optional. A clean checkout can preview either scene
+# even on a Windows machine where Codex has not yet been installed.
+& (Join-Path $PSScriptRoot 'make-icon.ps1') -Optional
+$icon = Join-Path $projectRoot 'assets\launcher.ico'
+if (Test-Path -LiteralPath $icon) { $options += "/win32icon:$icon" }
+Build-LaunchScene -Scene $scene -Output $exe -HostWindow -Windowed -Options $options
+
+Copy-Item -LiteralPath (Join-Path $projectRoot 'src\app.config') -Destination ($exe + '.config') -Force
+Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Usage.md') -Destination (Join-Path $package 'README.md') -Force
+Copy-Item -LiteralPath (Join-Path $projectRoot 'LICENSE') -Destination $package -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot $scene.Preview) -Destination $package -Force
+$settings = Join-Path $package 'settings.json'
+if (!(Test-Path -LiteralPath $settings)) {
+    Copy-Item -LiteralPath (Join-Path $projectRoot $scene.Settings) -Destination $settings
+}
+# Preserve the standalone icon path used by older Classic shortcuts.
+if ($Classic -and (Test-Path -LiteralPath $icon)) {
+    Copy-Item -LiteralPath $icon -Destination (Join-Path $package 'chatgpt.ico') -Force
+}
+Write-Output "Built $exe"

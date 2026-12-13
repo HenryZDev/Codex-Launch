@@ -1,10 +1,16 @@
-$ErrorActionPreference='Stop'
-$projectRoot=Split-Path -Parent $PSScriptRoot
-$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$testDir=Join-Path $projectRoot 'work\tests'
-New-Item -ItemType Directory -Path $testDir -Force | Out-Null
-$testExe=Join-Path $testDir 'CoreTests.exe'
-& $compiler /nologo /target:exe /platform:x64 /warnaserror+ /out:$testExe (Join-Path $projectRoot 'src\Core.cs') (Join-Path $projectRoot 'tests\CoreTests.cs')
-if($LASTEXITCODE -ne 0){throw 'Test compilation failed.'}
-& $testExe
-if($LASTEXITCODE -ne 0){throw 'Core tests failed.'}
+param([switch]$Classic, [switch]$Astra)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
+$scene = Get-LaunchScene -Classic:$Classic -Astra:$Astra
+$testDir = Join-Path $projectRoot "work\tests\$($scene.Name)"
+$core = Join-Path $testDir 'CoreTests.exe'
+Invoke-LaunchCompiler -Output $core -Sources 'src\Core.cs','tests\CoreTests.cs' -Options $scene.Defines
+$defaults = Get-Content -LiteralPath (Join-Path $projectRoot $scene.Settings) -Raw | ConvertFrom-Json
+& $core ($defaults.MinimumAnimationSeconds.ToString([Globalization.CultureInfo]::InvariantCulture))
+if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' }
+if (!$Classic) {
+    $tests = Join-Path $testDir 'AstraTests.exe'
+    Build-LaunchScene -Scene $scene -Output $tests -ExtraSources 'tests\AstraTests.cs'
+    & $tests
+    if ($LASTEXITCODE -ne 0) { throw 'Astra scene tests failed.' }
+}

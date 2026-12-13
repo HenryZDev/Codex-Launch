@@ -16,8 +16,8 @@ using System.Windows.Threading;
 [assembly:AssemblyTitle("Codex Launch")]
 [assembly:AssemblyProduct("Codex Launch")]
 [assembly:AssemblyDescription("A quiet, independent startup animation for the installed Codex app")]
-[assembly:AssemblyVersion("1.4.3.0")]
-[assembly:AssemblyFileVersion("1.4.3.0")]
+[assembly:AssemblyVersion("1.5.0.0")]
+[assembly:AssemblyFileVersion("1.5.0.0")]
 
 namespace CodexLaunch {
  internal sealed class Log {
@@ -57,7 +57,7 @@ namespace CodexLaunch {
    session=new StartupSession(settings);
    Title=preview?"Codex Launch — Preview":"Codex Launch";
    WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanMinimize;ShowInTaskbar=true;
-   Background=new SolidColorBrush(Color.FromRgb(17,18,21));
+   Background=AnimationView.Backdrop;
    Width=settings.WindowWidth;Height=settings.WindowHeight;WindowStartupLocation=WindowStartupLocation.Manual;
    initialBounds=Native.InitialBounds(settings,initial!=null&&!initial.Minimized&&initial.Bounds.IsUsable?(PixelRect?)initial.Bounds:null);
    grid=new Grid{Background=Background};view=new AnimationView {ReducedMotion=settings.ReducedMotion};grid.Children.Add(view);
@@ -254,7 +254,7 @@ namespace CodexLaunch {
      if(args[i]=="--preview")preview=true;
      else if(args[i]=="--diagnose")diagnose=true;
      else if(args[i]=="--seconds"&&i+1<args.Length){if(!Double.TryParse(args[++i],NumberStyles.Float,CultureInfo.InvariantCulture,out seconds)||Double.IsNaN(seconds)||Double.IsInfinity(seconds)||seconds<1||seconds>600)throw new ArgumentException("--seconds must be between 1 and 600.");}
-     else throw new ArgumentException("Use Codex Launch.exe, --preview [--seconds 30], or --diagnose.");
+     else throw new ArgumentException("Launch without arguments, or use --preview [--seconds 30] or --diagnose.");
     }
     WindowSample initial=preview?null:Native.FindTarget(settings.PackageFamily);
     if(diagnose) {

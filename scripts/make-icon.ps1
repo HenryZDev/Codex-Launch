@@ -1,4 +1,4 @@
-param([string]$IconPath)
+param([string]$IconPath,[switch]$Optional)
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path -Parent $PSScriptRoot
 $iconDirectory=Join-Path $projectRoot 'assets'
@@ -14,10 +14,17 @@ if($IconPath){
 if(!(Test-Path -LiteralPath $localIcon)){
  $settings=Get-Content -LiteralPath (Join-Path $projectRoot 'settings.json') -Raw | ConvertFrom-Json
  $packageName=$settings.ApplicationId.Split('_')[0]
- $package=Get-AppxPackage -Name $packageName | Sort-Object Version -Descending | Select-Object -First 1
- if(!$package){throw 'Codex is not installed for this Windows user. Install it or supply an icon with make-icon.ps1 -IconPath.'}
- $installedIcon=Join-Path $package.InstallLocation 'app\resources\chatgpt-app-dark.ico'
- if(!(Test-Path -LiteralPath $installedIcon -PathType Leaf)){throw 'The installed app icon was not found. Supply an icon with make-icon.ps1 -IconPath.'}
+ $installedIcon=$null
+ try {
+  $package=Get-AppxPackage -Name $packageName | Sort-Object Version -Descending | Select-Object -First 1
+  if($package){$installedIcon=Join-Path $package.InstallLocation 'app\resources\chatgpt-app-dark.ico'}
+ } catch {
+  if(!$Optional){throw}
+ }
+ if(!$installedIcon -or !(Test-Path -LiteralPath $installedIcon -PathType Leaf)){
+  if($Optional){Write-Verbose 'No local app icon found. Using the default executable icon.';return}
+  throw 'The installed app icon was not found. Supply an icon with make-icon.ps1 -IconPath.'
+ }
  Copy-Item -LiteralPath $installedIcon -Destination $localIcon
 }
 Copy-Item -LiteralPath $localIcon -Destination (Join-Path $iconDirectory 'launcher.ico') -Force

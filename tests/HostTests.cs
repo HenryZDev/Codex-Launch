@@ -22,7 +22,13 @@ static class HostTests {
  static void MeasureGlyphs(Drawing drawing,Matrix parent,ref Rect bounds) {
   var group=drawing as DrawingGroup;
   if(group!=null){Matrix transform=Matrix.Multiply(group.Transform==null?Matrix.Identity:group.Transform.Value,parent);foreach(Drawing child in group.Children)MeasureGlyphs(child,transform,ref bounds);}
-  var glyph=drawing as GlyphRunDrawing;if(glyph!=null){Rect rect=glyph.Bounds;rect.Transform(parent);bounds.Union(rect);}
+  // Classic uses text runs. Astra writes each stroke as a filled path in
+  // pen coordinates. The decorative paths fit inside a two-unit square.
+  var path=drawing as GeometryDrawing;
+  if(drawing is GlyphRunDrawing || (path!=null && path.Geometry is StreamGeometry &&
+    (path.Geometry.Bounds.Width>2 || path.Geometry.Bounds.Height>2))){
+   Rect rect=drawing.Bounds;rect.Transform(parent);bounds.Union(rect);
+  }
  }
  static void ExpansionKeepsTypography() {
   var overlay=new BootWindow(new LauncherSettings{ReducedMotion=true},null,true,300,
@@ -32,11 +38,11 @@ static class HostTests {
    var grid=(Grid)overlay.Content;var artwork=(AnimationView)grid.Children[0];
    var status=(TextBlock)grid.Children[1];var skip=(Button)grid.Children[2];
    Rect before=Rect.Empty;MeasureGlyphs(VisualTreeHelper.GetDrawing(artwork),Matrix.Identity,ref before);
-   if(before.IsEmpty)throw new Exception("Native text did not render before the expansion fixture.");
+   if(before.IsEmpty)throw new Exception("Lettering did not render before the expansion fixture.");
    double statusSize=status.FontSize,skipSize=skip.FontSize;PixelRect opening=Native.ClientBounds(host);
    Native.Position(host,new PixelRect(opening.Left-100,opening.Top-100,opening.Width+700,opening.Height+400));Pump(.15);
    Rect after=Rect.Empty;MeasureGlyphs(VisualTreeHelper.GetDrawing(artwork),Matrix.Identity,ref after);
-   if(Math.Abs(before.Width-after.Width)>.1||Math.Abs(before.Height-after.Height)>.1)throw new Exception("Expansion scaled the rendered wordmark or greeting.");
+   if(after.IsEmpty||Math.Abs(before.Width-after.Width)>.1||Math.Abs(before.Height-after.Height)>.1)throw new Exception("Expansion changed the rendered lettering.");
    if(status.FontSize!=statusSize||skip.FontSize!=skipSize)throw new Exception("Expansion scaled the status or Skip font.");
    Console.WriteLine("PASS Native window expansion preserves rendered typography and control font sizes");
   }finally {overlay.Close();}
@@ -45,14 +51,17 @@ static class HostTests {
   var source=new Window{Title="Disposable artwork continuity fixture",Width=1450,Height=900,Left=80,Top=60,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual};BootWindow overlay=null;
   try {
    source.Show();Pump(.1);IntPtr sourceHandle=new WindowInteropHelper(source).Handle;
-   overlay=new BootWindow(new LauncherSettings{MinimumAnimationSeconds=2.5,StableWindowSeconds=.1,ExpansionSeconds=.6,TransitionSeconds=.6},
+   // Start measuring after the last pen stroke so writing cannot look like resizing.
+   const double intro=LauncherSettings.DefaultIntroSeconds;
+   overlay=new BootWindow(new LauncherSettings{MinimumAnimationSeconds=intro,StableWindowSeconds=.1,ExpansionSeconds=.6,TransitionSeconds=.6},
     new WindowSample(sourceHandle,Native.ClientBounds(sourceHandle),true),false,30,
     new Log(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"artwork-continuity-check")),new FixtureProbe(sourceHandle));
-   overlay.Show();Pump(2.35);var artwork=(AnimationView)((Grid)overlay.Content).Children[0];
+   overlay.Show();Pump(intro-.15);var artwork=(AnimationView)((Grid)overlay.Content).Children[0];
    double width=artwork.ActualWidth,height=artwork.ActualHeight;int resizes=0;
    SizeChangedEventHandler changed=delegate {if(Math.Abs(artwork.ActualWidth-width)>.1||Math.Abs(artwork.ActualHeight-height)>.1)resizes++;};
    artwork.SizeChanged+=changed;
    Rect glyphs=Rect.Empty;MeasureGlyphs(VisualTreeHelper.GetDrawing(artwork),Matrix.Identity,ref glyphs);
+   if(glyphs.IsEmpty)throw new Exception("No lettering on the compact artwork.");
    var dpi=VisualTreeHelper.GetDpi(artwork);
    PixelRect opening=Native.ClientBounds(new WindowInteropHelper(overlay).Handle);
    double offsetX=(glyphs.Left+glyphs.Width/2)*dpi.DpiScaleX-opening.Width/2.0;
@@ -65,6 +74,7 @@ static class HostTests {
     Pump(.025);Window surface=Window.GetWindow(artwork);
     PixelRect artBounds=Native.ClientBounds(new WindowInteropHelper(surface).Handle),background=Native.ClientBounds(new WindowInteropHelper(overlay).Handle);
     Rect current=Rect.Empty;MeasureGlyphs(VisualTreeHelper.GetDrawing(artwork),Matrix.Identity,ref current);
+    if(current.IsEmpty)throw new Exception("Lettering disappeared during the handoff.");
     double x=artBounds.Left+(current.Left+current.Width/2)*dpi.DpiScaleX-background.Left-background.Width/2.0;
     double y=artBounds.Top+(current.Top+current.Height/2)*dpi.DpiScaleY-background.Top-background.Height/2.0;
     if(Math.Abs(x-offsetX)>1.5||Math.Abs(y-offsetY)>1.5)throw new Exception("Rendered greeting jumped relative to the expanding background center.");
