@@ -11,9 +11,9 @@ namespace CodexLaunch {
   // Logical coordinates in the 960 x 600 opening. Keep both anchors fixed
   // throughout the reveal, even if the native host changes size.
   const double StarY=230,StarScale=1.17,VerseBaseline=430,VerseScale=1.38;
-  // Hold a wide spiral at the comma. The second clause drives the inward
-  // sweep and the rays reach their full span on the final pen stroke.
-  const double FirstStroke=.22,Comma=1.70,Gather=1.90,Core=2.76,StarOpen=3.18;
+  // Hold the spiral through the comma. Give the pen a short lead on
+  // the inward sweep, then finish the rays and the verse together.
+  const double FirstStroke=.22,Comma=1.70,Resume=2.10,Gather=2.23,Core=2.88,StarOpen=3.18;
   static readonly Point Origin=new Point();
   internal static readonly SolidColorBrush Backdrop=Solid(6,10,18);
   #if !VIOLET_WHITE
@@ -177,7 +177,7 @@ namespace CodexLaunch {
    }
   }
   static void NorthStar(DrawingContext dc,double t){
-   double ignition=.71*Pulse(t,Core+.08,.225),form=Step(t,Core,StarOpen);
+   double ignition=.71*Pulse(t,Core+.075,.19),form=Step(t,Core,StarOpen);
    double breath=.5+.5*Math.Sin(t*1.41-.8);
    double glow=.14+.36*form+.07*breath;
    Glow(dc,Blue,Origin,193,144,.18+glow*.52);
@@ -229,7 +229,7 @@ namespace CodexLaunch {
    // The capital W extends to the left of its advance width.
    double start=-(opening.Width+ending.Width+12)/2+4;
    Write(dc,opening,Ivory,start,PenProgress(t,FirstStroke,Comma));
-   Write(dc,ending,Answer,start+opening.Width+12,PenProgress(t,Gather,StarOpen));
+   Write(dc,ending,Answer,start+opening.Width+12,PenProgress(t,Resume,StarOpen));
   }
   protected override void OnRender(DrawingContext dc){
    base.OnRender(dc);

@@ -46,7 +46,7 @@ static class AstraTests {
   Check(Changed(spiral,repeat,0,H,0)==0,"Returning to the same animation time reproduces the same frame");
   // Use blue-channel brightness for the blue-white artwork. The sky has its own alpha.
   Check(Count(spiral,200,70,165,216,130)>Count(full,200,70,165,216,130)+100,"The opening spiral contracts into the star");
-  var lead=Frame(view,.2);var comma=Frame(view,1.70);var pause=Frame(view,1.90);
+  var lead=Frame(view,.2);var comma=Frame(view,1.70);var pause=Frame(view,2.10);
   Check(Ink(lead)<10 && Ink(spiral)>500 && Ink(spiral)<Ink(comma) && Ink(full)>2500,
    "Stars lead the pen and the first clause writes on progressively");
   // The sky brightens under the antialiased edges. Compare stroke interiors
@@ -58,12 +58,15 @@ static class AstraTests {
   }
   Check(lostInk==0 && Ink(comma,540)<10 && Ink(pause,540)<10 && Ink(full,540)>900 &&
    Count(pause,200,70,165,280,130)>Count(full,200,70,165,280,130)+500,
-   "The full spiral stays wide while the pen rests on the comma");
-  var wisdom=Frame(view,2.53);var born=Frame(view,2.84);var period=Frame(view,3.18);
+   "The wide spiral holds through the 0.40-second pause at the comma");
+  var resume=Frame(view,2.23);var wisdom=Frame(view,2.68);
+  Check(Ink(resume,540,585)>50 && Count(resume,200,70,165,280,130)>Count(full,200,70,165,280,130)+500,
+   "The pen resumes before the spiral starts drawing inward");
   Check(Ink(wisdom,540,705)>300 && Ink(wisdom,712)<10 &&
    Count(wisdom,200,70,165,280,130)<Count(pause,200,70,165,280,130)-100,
    "The spiral contracts while wisdom is written");
   // Sample the upper tip away from the central flare.
+  var born=Frame(view,2.88);var period=Frame(view,3.18);
   Check(Count(born,475,135,10,39,165)<8 && Count(period,475,135,10,39,165)>25 &&
    Ink(born,708)<Ink(period,708)-130,"The rays open through born and reach full span on the period");
   Check(Math.Abs(Ink(Frame(view,3.19))-Ink(full))<10 && Ink(Frame(view,2.7),540)<Ink(full,540)-120,
